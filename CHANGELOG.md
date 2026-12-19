@@ -1,5 +1,5 @@
 <!--
-SPDX-FileCopyrightText: 2021-2025 Fenrir contributors <https://github.com/ForNeVeR/Fenrir>
+SPDX-FileCopyrightText: 2021-2026 Fenrir contributors <https://github.com/ForNeVeR/Fenrir>
 
 SPDX-License-Identifier: MIT
 -->
@@ -9,6 +9,10 @@ Changelog
 All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog][keep-a-changelog]. See [the README file][docs.readme] for more details on how the project is versioned.
+
+## [Unreleased]
+### Fixed
+- [#183: `Commits.TraverseCommits` may return a commit before its child](https://github.com/ForNeVeR/Fenrir/issues/183). The documented order is now preserved for histories with merges.
 
 ## [1.1.0] - 2025-11-05
 ### Fixed
