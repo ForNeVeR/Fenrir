@@ -28,8 +28,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - if: runner.os != 'macOS' # TODO[#168]: Restore after https://github.com/actions/runner-images/issues/13341 gets fixed.
-        name: NuGet Cache
+      - name: NuGet Cache
         uses: actions/cache@v6
         with:
           path: ${{ env.NUGET_PACKAGES }}
