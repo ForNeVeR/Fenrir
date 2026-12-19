@@ -9,6 +9,7 @@ open System
 open System.Collections.Generic
 open System.IO
 open System.Text
+open System.Threading
 open System.Threading.Tasks
 open FSharp.Control
 open Fenrir.Git.Metadata
@@ -94,7 +95,7 @@ let private GetCommitterDate(body: CommitBody): int64 =
 /// <param name="hash">Commit hash.</param>
 /// <param name="body">Commit body.</param>
 /// <param name="retainBody">Whether to hold the commit body in memory.</param>
-type private TraversalNode(hash: Sha1Hash, body: CommitBody, retainBody: bool) =
+type internal TraversalNode(hash: Sha1Hash, body: CommitBody, retainBody: bool) =
     member val Hash = hash
     /// A commit may list the same parent several times, but should be counted as its child only once.
     member val Parents = Array.distinct body.Parents
@@ -105,7 +106,7 @@ type private TraversalNode(hash: Sha1Hash, body: CommitBody, retainBody: bool) =
     member val HeldBody = if retainBody then ValueSome body else ValueNone
 
 /// The part of the history that was already read but not yet returned from the traversal.
-type private TraversalWindow(index: PackIndex, gitDirectory: LocalPath) =
+type internal TraversalWindow(index: PackIndex, gitDirectory: LocalPath) =
     let nodes = Dictionary<Sha1Hash, TraversalNode>()
     let mutable heldBodyCount = 0
 
@@ -149,7 +150,9 @@ type private TraversalWindow(index: PackIndex, gitDirectory: LocalPath) =
     ///         not reliable, but they only affect the amount of commits to read, and not the correctness.
     ///     </para>
     /// </summary>
-    member this.LookAhead(start: TraversalNode): Task<unit> = task {
+    /// <param name="start">The last commit returned from the window.</param>
+    /// <param name="cancellationToken">Token to interrupt the reading: there might be a lot of commits to read.</param>
+    member this.LookAhead(start: TraversalNode, cancellationToken: CancellationToken): Task<unit> = task {
         let frontier = PriorityQueue<TraversalNode, int64>()
         let mutable node = start
         let mutable isRootVisited = false
@@ -159,6 +162,7 @@ type private TraversalWindow(index: PackIndex, gitDirectory: LocalPath) =
             for parentHash in node.Parents do
                 let mutable parent = Unchecked.defaultof<_>
                 if not <| nodes.TryGetValue(parentHash, &parent) then
+                    cancellationToken.ThrowIfCancellationRequested()
                     let! newNode = this.Add parentHash
                     frontier.Enqueue(newNode, newNode.Priority)
                     parent <- newNode
@@ -209,7 +213,8 @@ let TraverseCommits(gitDirectory: LocalPath, headCommitHash: Sha1Hash): IAsyncEn
 
             // The commit on which the branches have converged is always the last one to be returned from the window.
             if window.IsEmpty then
-                do! Async.AwaitTask <| window.LookAhead node
+                let! cancellationToken = Async.CancellationToken
+                do! Async.AwaitTask <| window.LookAhead(node, cancellationToken)
             for parent in window.ReleaseParents node do
                 readyNodes.Enqueue(parent, parent.Priority)
     }

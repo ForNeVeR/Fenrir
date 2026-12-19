@@ -4,8 +4,10 @@
 
 module Fenrir.Tests.CommitTests
 
+open System
 open System.Collections.Generic
 open System.IO
+open System.Threading
 open System.Threading.Tasks
 open FSharp.Control
 open Fenrir.Git
@@ -203,4 +205,24 @@ let ``TraverseCommits should not read the history past a merge base ahead of tim
             |> AsyncSeq.take 4
             |> AsyncSeq.toArrayAsync
         Assert.Equal<string>([| "M"; "P1"; "P2"; "X" |], commits |> Array.map GetMessage)
+    })
+
+[<Fact>]
+let ``Looking ahead in the history should be cancellable``(): Task =
+    DoInTempDirectoryAsync(fun gitDir -> task {
+        let commit = WriteCommit gitDir
+        let x = commit "X" 1L []
+        let p2 = commit "P2" 2L [x]
+        let p1 = commit "P1" 3L [x]
+        let m = commit "M" 4L [p1; p2]
+
+        use ld = new LifetimeDefinition()
+        let window = Commits.TraversalWindow(PackIndex(ld.Lifetime, gitDir), gitDir)
+        let! head = window.Add m.Hash
+        let! _ = window.Take head
+
+        use cts = new CancellationTokenSource()
+        cts.Cancel()
+        let! _ = Assert.ThrowsAnyAsync<OperationCanceledException>(fun() -> window.LookAhead(head, cts.Token))
+        ()
     })
