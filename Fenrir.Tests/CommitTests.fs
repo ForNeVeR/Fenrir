@@ -108,6 +108,42 @@ let ``TraverseCommits should return a merge base after both of the merged branch
         do! AssertTraversal(gitDir, m, [m; p1; p2; x])
     })
 
+[<Theory>]
+[<InlineData(1)>]
+[<InlineData(2)>]
+let ``TraverseCommits should stop at declared shallow boundaries without changing commit bodies``(depth: int): Task =
+    DoInTempDirectoryAsync(fun gitDir -> task {
+        let commit = WriteCommit gitDir
+        let root = commit "Root" 1L []
+        let left = commit "Left" 3L [root]
+        let right = commit "Right" 2L [root]
+        let head = commit "Merge" 4L [left; right]
+        let boundaries, omitted, expected =
+            if depth = 1 then [head], [left; right; root], [|head|]
+            else [left; right], [root], [|head; left; right|]
+
+        File.WriteAllLines((gitDir / "shallow").Value, boundaries |> Seq.map(fun c -> string c.Hash))
+        for item in omitted do
+            File.Delete((Objects.GetRawObjectPath(gitDir, item.Hash)).Value)
+
+        let! actual = Traverse(gitDir, head)
+        Assert.Equal(head.Hash, actual[0].Hash)
+        let sortedHashes (items: Commit seq) = items |> Seq.map (fun c -> string c.Hash) |> Seq.sort
+        Assert.Equal<string>(sortedHashes expected, sortedHashes actual)
+        for item in actual do
+            let original = expected |> Array.find(fun c -> c.Hash = item.Hash)
+            Assert.Equal(original.Body, item.Body)
+
+        use ld = new LifetimeDefinition()
+        let index = PackIndex(ld.Lifetime, gitDir)
+        for boundary in boundaries do
+            let! stored = Commits.ReadCommit(index, gitDir, boundary.Hash)
+            Assert.Equal(boundary.Body, stored.Body)
+
+        let! error = Assert.ThrowsAsync<FileNotFoundException>(fun() -> Commits.ReadCommit(index, gitDir, root.Hash) :> Task)
+        Assert.Contains(string root.Hash, error.Message)
+    })
+
 [<Fact>]
 let ``TraverseCommits should preserve the order if the commit dates are skewed``(): Task =
     DoInTempDirectoryAsync(fun gitDir -> task {

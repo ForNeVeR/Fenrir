@@ -67,8 +67,11 @@ let ReadCommit(index: PackIndex, gitDirectory: LocalPath, hash: Sha1Hash): Task<
             return decodedInput |> ReadCommitBody
         | false ->
             let! packedObject = ReadPackedObject(index, hash)
-            use po = nonNull packedObject
-            return po.Stream |> GetHeadlessCommitBody
+            match packedObject with
+            | null -> return raise(FileNotFoundException($"Git commit {hash} was not found."))
+            | obj ->
+                use po = obj
+                return po.Stream |> GetHeadlessCommitBody
     }
     return { Hash = hash; Body = body }
 }
@@ -95,10 +98,11 @@ let private GetCommitterDate(body: CommitBody): int64 =
 /// <param name="hash">Commit hash.</param>
 /// <param name="body">Commit body.</param>
 /// <param name="retainBody">Whether to hold the commit body in memory.</param>
-type internal TraversalNode(hash: Sha1Hash, body: CommitBody, retainBody: bool) =
+/// <param name="isShallow">Whether this is a shallow boundary with no parents visible to traversal.</param>
+type internal TraversalNode(hash: Sha1Hash, body: CommitBody, retainBody: bool, isShallow: bool) =
     member val Hash = hash
     /// A commit may list the same parent several times, but should be counted as its child only once.
-    member val Parents = Array.distinct body.Parents
+    member val Parents = if isShallow then [||] else Array.distinct body.Parents
     /// Priority for queues that should process the newest commits first.
     member val Priority = -(GetCommitterDate body)
     member val UnreturnedChildren = 0 with get, set
@@ -108,6 +112,13 @@ type internal TraversalNode(hash: Sha1Hash, body: CommitBody, retainBody: bool) 
 /// The part of the history that was already read but not yet returned from the traversal.
 type internal TraversalWindow(index: PackIndex, gitDirectory: LocalPath) =
     let nodes = Dictionary<Sha1Hash, TraversalNode>()
+    // Git treats shallow boundaries as roots without changing the stored commit objects.
+    let shallowCommits =
+        try
+            File.ReadLines((gitDirectory / "shallow").Value)
+            |> Seq.map Sha1Hash.OfHexString
+            |> HashSet<Sha1Hash>
+        with :? FileNotFoundException -> HashSet<Sha1Hash>()
     let mutable heldBodyCount = 0
 
     /// Whether all the commits read so far have been returned.
@@ -117,7 +128,7 @@ type internal TraversalWindow(index: PackIndex, gitDirectory: LocalPath) =
     member _.Add(hash: Sha1Hash): Task<TraversalNode> = task {
         let! commit = ReadCommit(index, gitDirectory, hash)
         let retainBody = heldBodyCount < MaxHeldCommitBodies
-        let node = TraversalNode(hash, commit.Body, retainBody)
+        let node = TraversalNode(hash, commit.Body, retainBody, shallowCommits.Contains hash)
         if retainBody then heldBodyCount <- heldBodyCount + 1
         nodes.Add(hash, node)
         return node
@@ -190,7 +201,8 @@ type internal TraversalWindow(index: PackIndex, gitDirectory: LocalPath) =
 /// </summary>
 /// <remarks>
 /// The history is read lazily. To guarantee the order, after a merge commit, the merged branches are read ahead up to
-/// the point where they converge. Only the commits that were read but not yet returned are tracked in memory. In the
+/// the point where they converge. Shallow boundary commits are treated as roots without changing their bodies.
+/// Only the commits that were read but not yet returned are tracked in memory. In the
 /// worst case (e.g., if there are always some unmerged parallel branches, or if unrelated histories were merged), this
 /// might be the whole history, but the amount of full commit bodies held in memory is always limited.
 /// </remarks>
