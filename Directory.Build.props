@@ -1,17 +1,17 @@
 <!--
-SPDX-FileCopyrightText: 2024-2025 Friedrich von Never <friedrich@fornever.me>
+SPDX-FileCopyrightText: 2024-2026 Friedrich von Never <friedrich@fornever.me>
 
 SPDX-License-Identifier: MIT
 -->
 
 <Project>
     <PropertyGroup Label="Packaging">
-        <Version>1.1.0</Version>
+        <Version>1.1.1</Version>
         <!-- REUSE-IgnoreStart -->
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
         <Copyright>
             2017 Marc Stevens &lt;marc@marc-stevens.nl&gt;, Dan Shumow &lt;danshu@microsoft.com&gt;
-            2020-2025 Fenrir contributors &lt;https://github.com/ForNeVeR/Fenrir&gt;
+            2020-2026 Fenrir contributors &lt;https://github.com/ForNeVeR/Fenrir&gt;
         </Copyright>
         <Authors>Fenrir contributors</Authors>
         <PackageProjectUrl>https://github.com/ForNeVeR/Fenrir</PackageProjectUrl>

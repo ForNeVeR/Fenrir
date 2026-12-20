@@ -10,9 +10,12 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog][keep-a-changelog]. See [the README file][docs.readme] for more details on how the project is versioned.
 
-## [Unreleased]
+## [1.1.1] - 2026-12-20
 ### Fixed
 - [#183: `Commits.TraverseCommits` may return a commit before its child](https://github.com/ForNeVeR/Fenrir/issues/183). The documented order is now preserved for histories with merges.
+
+### Changed
+- Update the referenced dependencies.
 
 ## [1.1.0] - 2025-11-05
 ### Fixed
@@ -122,4 +125,5 @@ This is the first library release. It includes various functions, mainly to be a
 [0.2.0]: https://github.com/ForNeVeR/Fenrir/compare/v0.1.0...v0.2.0
 [1.0.0]: https://github.com/ForNeVeR/Fenrir/compare/v0.2.0...v1.0.0
 [1.1.0]: https://github.com/ForNeVeR/Fenrir/compare/v1.0.0...v1.1.0
-[Unreleased]: https://github.com/ForNeVeR/Fenrir/compare/v1.1.0...HEAD
+[1.1.1]: https://github.com/ForNeVeR/Fenrir/compare/v1.1.0...v1.1.1
+[Unreleased]: https://github.com/ForNeVeR/Fenrir/compare/v1.1.1...HEAD
