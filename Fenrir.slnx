@@ -1,0 +1,40 @@
+<Solution>
+  <Folder Name="/.config/">
+    <File Path=".config/dotnet-tools.json" />
+  </Folder>
+  <Folder Name="/.github/" />
+  <Folder Name="/.github/workflows/">
+    <File Path=".github/workflows/docs.yml" />
+    <File Path=".github/workflows/main.yml" />
+    <File Path=".github/workflows/release.yml" />
+  </Folder>
+  <Folder Name="/docs/">
+    <File Path="docs/Application.md" />
+    <File Path="docs/docfx.json" />
+    <File Path="docs/Fenrir.Git.namespace.md" />
+    <File Path="docs/index.md" />
+    <File Path="docs/toc.yml" />
+  </Folder>
+  <Folder Name="/scripts/">
+    <File Path="scripts/Get-Version.ps1" />
+    <File Path="scripts/Test-Encoding.ps1" />
+  </Folder>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path=".gitignore" />
+    <File Path="CHANGELOG.md" />
+    <File Path="CONTRIBUTING.md" />
+    <File Path="Directory.Build.props" />
+    <File Path="global.json" />
+    <File Path="LICENSE.txt" />
+    <File Path="MAINTAINING.md" />
+    <File Path="README.md" />
+    <File Path="renovate.json" />
+    <File Path="renovate.json.license" />
+    <File Path="REUSE.toml" />
+  </Folder>
+  <Project Path="Fenrir.Application/Fenrir.Application.fsproj" />
+  <Project Path="Fenrir.Git/Fenrir.Git.fsproj" />
+  <Project Path="Fenrir.Tests/Fenrir.Tests.fsproj" />
+  <Project Path="Fenrir.Ui.Framework/Fenrir.Ui.Framework.fsproj" />
+</Solution>
