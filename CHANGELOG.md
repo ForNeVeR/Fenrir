@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog][keep-a-changelog]. See [the README fil
 
 ## [Unreleased]
 ### Fixed
+- [#187: Support shallow clones in `Commits.TraverseCommits`](https://github.com/ForNeVeR/Fenrir/issues/187). History traversal stops at shallow boundaries without changing the stored commit parents.
 - [#183: `Commits.TraverseCommits` may return a commit before its child](https://github.com/ForNeVeR/Fenrir/issues/183). The documented order is now preserved for histories with merges.
 
 ## [1.1.0] - 2025-11-05
