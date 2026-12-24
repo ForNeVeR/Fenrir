@@ -53,3 +53,30 @@ let ``Printing of parsed tree should not change the content``(): Task = task {
 
     Assert.Equal<byte>(outputPrinted.ToArray(), outputActual.ToArray())
 }
+
+
+[<Fact>]
+let ``Tree entry names should round-trip as UTF-8``(): unit =
+    let names = [| "tiếng-việt.txt"; "привет.txt"; "こんにちは.txt"; "emoji-😀.txt"; "README" |]
+    let hash = Array.create 20 0xABuy
+    let entries =
+        use stream = new MemoryStream()
+        for name in names do
+            let mode = System.Text.Encoding.ASCII.GetBytes "100644 "
+            stream.Write(mode, 0, mode.Length)
+            let nameBytes = System.Text.Encoding.UTF8.GetBytes name
+            stream.Write(nameBytes, 0, nameBytes.Length)
+            stream.WriteByte 0uy
+            stream.Write(hash, 0, hash.Length)
+        stream.ToArray()
+    let body =
+        Array.concat [|
+            System.Text.Encoding.ASCII.GetBytes $"tree {entries.Length}"
+            [| 0uy |]
+            entries
+        |]
+    use input = new MemoryStream(body)
+    let tree = Trees.ParseTreeBody input
+    Assert.Equal<string>(names, tree |> Array.map (fun entry -> entry.Name))
+    use output = Tools.doAndRewind(fun out -> Trees.WriteTreeBody(tree, out))
+    Assert.Equal<byte>(entries, output.ToArray())
