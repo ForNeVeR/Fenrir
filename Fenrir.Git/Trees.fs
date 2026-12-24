@@ -23,7 +23,7 @@ let private GetHeadlessTreeBody(size: uint64, decodedInput: Stream): TreeBody =
         try
             {
                 Mode = readWhile (fun b -> b <> byte ' ') size bF |> Encoding.ASCII.GetString |> Convert.ToUInt64
-                Name = readWhile (fun b -> b <> 0uy) size bF |> Encoding.ASCII.GetString
+                Name = readWhile (fun b -> b <> 0uy) size bF |> Encoding.UTF8.GetString
                 Hash = Sha1Hash.OfBytes <| bF.ReadBytes(20)
             } :: makeList (n + 1)
         with
@@ -76,7 +76,7 @@ let WriteTreeBody(tree: TreeBody, stream: Stream): unit =
     let printAtom (a : TreeAtom): unit =
         stream.Write(ReadOnlySpan<byte>(a.Mode.ToString(CultureInfo.InvariantCulture) |> Encoding.ASCII.GetBytes))
         stream.WriteByte(' 'B)
-        stream.Write(ReadOnlySpan<byte>(a.Name |> Encoding.ASCII.GetBytes))
+        stream.Write(ReadOnlySpan<byte>(a.Name |> Encoding.UTF8.GetBytes))
         stream.WriteByte(00uy)
         stream.Write(a.Hash.ToBytes())
     Array.iter printAtom tree
